@@ -5,17 +5,17 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["chrome", "react", "react-dom", "node"],
+    "types": ["chrome", "react", "react-dom", "node", "vite/client"],
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "allowSyntheticDefaultImports": true,
     "useDefineForClassFields": true
   },
   "include": [
     "browser-extension/src/**/*.ts",
     "browser-extension/src/**/*.tsx",
-    "test/extension-ai.test.ts",
-    "test/extension-settings.test.ts"
+    "test/extension-*.test.ts"
   ]
 }

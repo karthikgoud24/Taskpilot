@@ -1,6 +1,6 @@
-# TaskPilot — AI-Powered Browser Automation Agent
+# TaskPilot
 
-**A human-in-the-loop AI agent that converts natural-language requests into user-approved movie ticket booking workflows on BookMyShow.**
+**A Chrome extension for movie booking assistance and everyday browser tasks.** Type or dictate a request, review the details in the side panel, and follow along as TaskPilot works in your current Chrome window.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
@@ -9,250 +9,157 @@
 ![OpenAI](https://img.shields.io/badge/AI-OpenAI-412991)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 
-## Overview
+> **You control checkout.** TaskPilot asks for approval before opening BookMyShow for a booking. It verifies selected seats and hands control back to you for price review and payment.
 
-TaskPilot bridges natural-language understanding and real-world browser automation. Users describe their booking requirements in plain English, and the agent extracts structured intent, resolves missing information, requests approval, and executes supported browser actions directly inside Chrome.
+[Quick start](#quick-start) · [Example commands](#example-commands) · [How it works](#how-it-works) · [Testing](#testing) · [Privacy and limits](#privacy-and-limits)
 
-The project combines LLM-based intent extraction with deterministic browser execution, schema validation, context management, and human oversight. The standalone extension requires no local backend and is designed to stop before checkout or payment.
+## Quick start
 
-## Example Workflow
-
-> Find two tickets for a movie in Hyderabad tomorrow evening.
-
-1. Extract booking requirements from the request.
-2. Ask clarifying questions about missing movie, showtime, or seat preferences.
-3. Present a structured booking summary for user approval.
-4. Open BookMyShow after explicit approval.
-5. Identify matching showtimes and available seats.
-6. Select suitable adjacent seats when the layout is supported.
-7. Hand control back to the user before checkout.
-
-## Key Features
-
-| Feature | Description |
-|---|---|
-| Natural-language understanding | Converts conversational requests into structured booking parameters. |
-| Multi-provider AI | Supports Google Gemini and OpenAI with configurable models. |
-| Context management | Retains requirements across clarification turns. |
-| Human-in-the-loop approval | Requires explicit approval before opening BookMyShow. |
-| Browser automation | Inspects and interacts with supported page elements. |
-| Showtime selection | Chooses the earliest visible show within the requested time window. |
-| Seat selection | Identifies adjacent available seats near the row center in the preferred category. |
-| Execution validation | Checks city and date consistency across booking routes. |
-| Live activity monitoring | Displays execution progress through the popup and side panel. |
-| Safety guardrails | Blocks recognized payment actions and pauses on unsupported workflows. |
-| Standalone architecture | Runs inside Chrome without a local server. |
-
-## System Architecture
-
-```mermaid
-flowchart TD
-    A[User Request] --> B[Chrome Extension UI]
-    B --> C[AI Intent Extraction]
-    C --> D[Schema Validation]
-    D --> E{Requirements Complete?}
-    E -->|No| F[Clarification]
-    F --> C
-    E -->|Yes| G[Booking Summary]
-    G --> H{User Approval}
-    H -->|Rejected| J[Stop]
-    H -->|Approved| I[Service Worker / Task Manager]
-    I --> K[Content Scripts]
-    K --> L[Page Inspection and Route Validation]
-    L --> M{Supported and Safe?}
-    M -->|Yes| N[Showtime and Seat Selection]
-    M -->|No| P[Manual Handoff]
-    N --> P
-    P --> Q[User Reviews and Completes Checkout]
-```
-
-| Component | Responsibility |
-|---|---|
-| Extension UI | Request input, clarification, approval, settings, and live activity. |
-| AI layer | Provider communication and structured intent validation. |
-| Service worker | Task orchestration, tab management, and message security. |
-| Content scripts | DOM inspection and controlled browser interactions. |
-| Validation layer | Route, city, date, showtime, and seat matching. |
-| Storage layer | Provider configuration and extension preferences. |
-
-## Agent Design
-
-**Understand → Clarify → Validate → Approve → Execute → Verify → Handoff**
-
-### Structured Intent Extraction
-
-The AI layer extracts booking parameters including `movie`, `city`, `location`, `cinema`, `date`, `timeRange`, `ticketCount`, `seatCategory`, and optional `maxTotal`. Schema validation constrains the model output to structured parameters rather than arbitrary executable instructions.
-
-### Context-Aware Clarification
-
-Missing critical requirements are requested before browser execution. Previously collected information is retained across clarification turns.
-
-### Deterministic Browser Execution
-
-The LLM handles language understanding, while application-defined logic controls browser interactions. This separation makes supported actions easier to validate, debug, and test.
-
-### Execution Verification
-
-TaskPilot recognizes BookMyShow city route codes, preserves verified city context, and checks date consistency across supported ticket, seat-map, and food routes. Uncertain or unsupported states trigger a manual handoff.
-
-### Human-in-the-Loop Safety
-
-Explicit approval is required before browser execution. The agent is designed to stop before checkout and avoid sensitive interactions involving passwords, OTPs, and payment details.
-
-## Technology Stack
-
-| Category | Technologies |
-|---|---|
-| Languages | TypeScript, JavaScript |
-| Frontend | React, HTML, CSS |
-| AI integration | Google Gemini API, OpenAI API |
-| Browser automation | Chrome Extension APIs, Content Scripts, DOM APIs |
-| Extension architecture | Manifest V3, Service Workers |
-| Build tooling | Vite |
-| Testing | Node.js Test Runner, tsx |
-| Legacy backend | Node.js, Express, Socket.IO |
-| Legacy automation and persistence | Playwright, SQLite |
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 22.13+ (Node.js 24 LTS recommended)
-- Google Chrome
-- Google Gemini or OpenAI API key
-
-### 1. Install and Build
-
-From the repository root:
+Use **Node.js 22.13 or later**, npm and Google Chrome. Run these commands from the repository root.
 
 ```bash
 npm install
 npm run build
 ```
 
-### 2. Load the Extension
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select the generated **`dist/`** directory. The files in `browser-extension/` are the uncompiled source.
+3. Pin TaskPilot and open the popup. Choose **Movie booking** or **Browser agent**.
+4. To use a model, open **Settings**, select **Google Gemini** or **OpenAI**, enter your own API key and save. You can start with local text parsing and browser commands without a key.
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked**.
-4. Select the generated `dist/` directory, not `browser-extension/`.
+After changing the extension code, rebuild it, click **Reload** on the extension card and refresh any affected tabs. Use **Live panel** in the popup to reopen the side panel.
 
-### 3. Configure the AI Provider
+### Which features require a model?
 
-Open TaskPilot and navigate to **Settings**.
+| Feature | Requirement |
+| --- | --- |
+| Parse a supported booking request locally | No API key |
+| Extract booking details with a language model | A configured Gemini or OpenAI key |
+| Open sites, search YouTube or use supported Classroom commands in Chrome | No model key. Some actions need site permission |
+| Rank individually accessible HTML seat controls | Local TypeScript logic |
+| Analyse a visual seat map drawn on a canvas | Gemini key and screenshot consent for the current task |
 
-- Select Google Gemini or OpenAI.
-- Enter your API key.
-- Optionally configure the model, timezone, preferred time range, and seat category.
-- Save settings and click **Test connection**.
+## Example commands
 
-### 4. Start a Task
+### Movie booking
 
-Open the popup or **Live panel** and enter a request:
+> Book two Gold tickets for Idupu Kayitham in Hyderabad tomorrow evening in Telugu 2D with centre seats.
 
-```text
-Find two tickets for a movie in Hyderabad tomorrow evening.
+1. TaskPilot extracts the movie, city, language, format, date, time range, ticket count, category and seat preference. It asks for missing details one at a time.
+2. Review the summary. **Gold** is the ticket category. **Centre**, **row G** or **G5 and G6** describe where you want to sit.
+3. Approve the request. TaskPilot checks the city, movie, date and showtime against the page. It also checks a specified cinema or area when available.
+4. TaskPilot verifies the ticket quantity and category, looks for adjacent seats and checks the result after each selection. If the evidence is unclear, it pauses for review.
+5. Review the selected seats, final price, fees and taxes on BookMyShow. Complete checkout yourself.
+
+For late shows, use an explicit range such as **9 PM to midnight**. If a place name is missed, try a labelled field such as **City: Mysuru**. Recognising a city does not guarantee that a screening is available.
+
+### Browser agent
+
+| Try saying or typing | Expected behaviour |
+| --- | --- |
+| “Open Google Classroom” | Open Classroom in your current browser session |
+| “Open YouTube and play Python tutorials” | Search for a matching video and check whether playback advances |
+| “Search for Python lists” with YouTube active | Reuse the active YouTube tab and show results |
+
+Choose **Run** in the extension. Explicit YouTube commands open a new tab. If playback needs additional access, choose **Allow YouTube and continue** or select a result yourself.
+
+### Voice input
+
+Select **Dictate**, allow microphone access and wait for **Listening**. Speak in English, then pause or select **Stop**. Review the transcript before submitting. Use **Discard** or Escape to cancel. The browser tries English (India) first and can fall back to English (US). You can still request a screening in another language.
+
+## How it works
+
+```mermaid
+flowchart TD
+    UI[React popup and side panel] --> Worker[Manifest V3 service worker]
+    Worker <--> Storage[Chrome storage]
+    Worker --> Parser[Local booking parser]
+    Worker --> Model[Optional Gemini or OpenAI extraction]
+    Parser --> Review[Validate and review details]
+    Model --> Review
+    Review -->|User approves| Page[BookMyShow content script]
+    Page --> DOM[HTML seat controls]
+    Page -->|Consent| Vision[Visible canvas image and Gemini]
+    DOM --> Rank[Rank adjacent seats]
+    Vision --> Rank
+    Rank --> Check[Verify selection and return control]
+    Worker --> Tabs[Current-window browser commands]
 ```
 
-```text
-Find three premium seats for a movie this Saturday after 6 PM.
-```
+The extension uses **React, TypeScript, Vite and Chrome Manifest V3**. The service worker saves task progress in Chrome storage. Content scripts read the live page and perform supported actions. The controller checks the result before continuing.
 
-Answer clarification questions, review the extracted requirements, approve the task, and monitor browser execution.
+### Booking instructions
 
-## Project Structure
+The local parser recognises common wording, dates, ticket quantities and city aliases. When a provider is configured, TaskPilot requests structured fields and validates the response with Zod. Local rules reconcile those fields with explicit preferences. Eligible temporary failures can trigger up to three HTTP attempts, followed by local preparation for recoverable text errors.
 
-```text
-taskpilot/
-├── browser-extension/
-│   ├── manifest.json
-│   ├── popup.html
-│   ├── sidepanel.html
-│   ├── options.html
-│   └── src/
-│       ├── ai/           # AI providers and schema validation
-│       ├── background/   # Task orchestration and service worker
-│       ├── content/      # Page inspection and browser actions
-│       ├── shared/       # Route, showtime and seat matching
-│       ├── storage/      # Extension configuration
-│       └── ui/           # React interfaces
-├── test/                 # Unit and safety tests
-├── server/               # Legacy local backend
-├── web/                  # Legacy dashboard
-├── demo/                 # Local booking simulation
-├── dist/                 # Generated extension bundle
-├── vite.extension.config.js
-└── start.bat
-```
+### Seat selection
 
-## Testing and Validation
+| HTML controls | Canvas maps |
+| --- | --- |
+| Read labels and availability from individual controls. | Capture the visible seat-map region with consent. |
+| Group eligible seats by row and slide a window of the requested size over consecutive seat numbers. | Use iterative depth-first search to find connected green outlines. Gemini helps interpret labels, categories and candidate groups. |
+| Rank groups by row and seat position, then apply the requested preference. | Check spacing and availability, then rank eligible groups by weighted horizontal and vertical distance. |
+| Recheck selected labels after each click. | Compare images locally where possible. Additional Gemini requests may be needed for verification. |
 
-The repository includes automated unit and safety tests for agent behaviour and execution constraints.
+A visible crop may exclude off-screen rows. If the map is cut off, scroll to another section and request a fresh analysis. Each view is evaluated separately. The extension cannot guarantee the best group across unseen sections.
+
+## Optional local dashboard
+
+The standalone extension runs without a dashboard, local server or separately launched browser. For development, the repository also includes a React dashboard and a Node.js server using Express and Socket.IO.
 
 ```bash
-npm test
-npm run typecheck
-```
-
-The testing strategy focuses on structured intent validation, requirement handling, booking context, matching logic, and safety boundaries. Live production end-to-end verification remains outstanding.
-
-## Engineering Challenges
-
-- **Ambiguous requests:** Multi-turn clarification resolves missing information instead of silently assuming preferences.
-- **Dynamic web interfaces:** Page inspection and route recognition support controlled interaction with changing browser states.
-- **Context consistency:** City and date checks help prevent unintended booking selections during navigation.
-- **Safe automation:** Separating model output from browser actions limits execution scope and supports explicit approval and manual handoff.
-
-## Security and Privacy
-
-- Provider API keys are stored separately in trusted Chrome extension storage and used by the service worker.
-- Booking requests are sent to the configured AI provider for intent extraction.
-- Browser execution requires explicit user approval.
-- The agent is designed not to enter passwords, OTPs, or payment information.
-- CAPTCHAs, queues, and access restrictions are not bypassed.
-- Unsupported layouts or uncertain states trigger manual handoff, including at the optional food-and-beverages screen.
-
-## Current Limitations
-
-- The standalone extension currently targets BookMyShow.
-- Website layout changes may affect browser automation.
-- Seat selection depends on accessible page controls and supported layouts.
-- Payment and sensitive-field checks are rule-based and may miss unconventional controls or embedded payment frames. User supervision is required.
-- The live BookMyShow workflow has not been fully verified end-to-end in production.
-- Users must manually review booking details and complete checkout.
-
-TaskPilot is an engineering prototype, not a production ticket purchasing service. Review the target website's terms of service before using automation.
-
-## Future Improvements
-
-- Improved browser state recognition and recovery.
-- Vision-assisted understanding of complex seat maps.
-- Stronger execution policies and action validation.
-- Automated end-to-end testing across booking scenarios.
-- Structured execution traces and agent evaluation metrics.
-- Reusable browser automation for additional websites.
-- Improved budget-aware showtime and seat selection.
-
-## Legacy Development Prototype
-
-The repository retains an earlier Express, React, Socket.IO, and Playwright-based implementation for development and testing against a bundled booking simulation. The standalone extension does not depend on this backend.
-
-Copy `.env.example` to `.env`, configure `GEMINI_API_KEY`, and run:
-
-```bash
+npx playwright install chromium
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. Windows users can also use `start.bat`.
+Open [the local dashboard](http://127.0.0.1:5173). The server uses port 3001. Use **Open in new tab** for supported extension commands or **Run in separate browser** for managed automation. The latter uses Playwright Chromium with a separate session. The managed agent exposes four MCP browser tools for opening, searching, following results and playing videos.
 
-Example demo request:
+For local server configuration, consult [`.env.example`](.env.example). Keep credentials in a private `.env` file. Extension keys are configured separately in **Settings**.
 
-```text
-Book 2 Gold tickets for Sky Harbour at 7 PM today, under ₹800.
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| [browser-extension/](browser-extension/) | Extension manifest, React views, service worker, content scripts, parsers and seat analysis |
+| [server/](server/) | Local server and managed browser automation |
+| [web/](web/) | Optional dashboard |
+| [test/](test/) | Unit tests and browser scenarios |
+| [demo/](demo/) | Demo resources |
+| `dist/` | Generated extension that Chrome loads |
+
+## Testing
+
+```bash
+npm run typecheck
+npm test
 ```
 
-The legacy prototype sends requests, answers, and masked visible page text to Gemini during agent steps. Never commit `.env`. Local legacy state is stored in `data/` and `.taskpilot-browser-profile/`.
+The npm test script rebuilds the extension through `pretest`. To preserve an existing `dist/`, set `TASKPILOT_BUILD_OUT_DIR` to a separate output directory before running validation.
 
----
+For selected browser scenarios, build the extension and install Playwright Chromium first.
 
-**TaskPilot explores how language models, structured decision-making, deterministic browser execution, and human oversight can be combined to build practical AI agents.**
+```bash
+npm run build
+npx playwright install chromium
+node --test test/browser-panel.test.mjs
+node --test test/voice-browser.test.mjs
+node --test test/seat-category-browser.test.mjs
+node --test test/seat-popup-browser.test.mjs
+node --test test/best-seats-browser.test.mjs
+node --import tsx --test test/booking-browser.test.mjs
+```
+
+The dense seat-map test draws **15 rows × 30 seats** on a synthetic canvas. It uses mocked model responses to test how local checks handle inconsistent labels, sold seats and candidate ranking. This test measures behaviour on a controlled layout. It does not establish live Gemini accuracy or confirm a ticket purchase.
+
+## Privacy and limits
+
+- Review extracted details before approving. Unfamiliar city names and implied quantities such as “my friend and I” may require clarification.
+- Model-assisted text extraction sends booking details to the selected provider. Visual analysis sends a cropped image to Gemini with task-specific consent. Check the visible region for personal information before sharing it. Provider charges may apply.
+- Keep API keys, local profiles, screenshots and private diagnostic exports out of version control. Never commit `.env`.
+- Availability can change between observation and selection. If the site changes layout, requires login or rejects an action, inspect the current tab and take over when prompted.
+- The extension checks visible base prices against a supplied budget where possible. Final charges may include additional fees.
+- Use automation only where permitted by the site. No payment is submitted by TaskPilot.
+
+### Development diagnostics
+
+For local troubleshooting, run `npm run build:extension:dev` and reload the unpacked extension. Treat page snapshots as sensitive. Inspect and redact them before sharing. Return to the standard build with `npm run build` and reload the extension when finished.
